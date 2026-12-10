@@ -6815,7 +6815,6 @@ function renderHYJ(box){
   const hw=`<div class="block hyj"><h3 class="hyj-h3">EP1 作業：30 句</h3>
     <div class="hyj-hw">${cols.map(c=>`<div class="hw-col k-${c}"><div class="hw-h">${HYJ_COL[c].zh}<span class="en">${c==="be"?"Be":c==="have"?"Have":"Will"}</span></div>
       ${U.words.filter(w=>w.hyj===c).map(w=>`<div class="hw-s"><button class="hw-p en" data-say="${esc(w.ex[0][0])}"><span>${esc(w.ex[0][0])}</span><i>${esc(w.ex[0][1])}</i></button><button class="vc-go" data-hw="${esc(w.id)}" aria-label="跟讀">🎧</button></div>`).join("")}</div>`).join("")}</div>
-    <p class="hyj-note">作業原稿的「I am save.」應為 <b class="en">I am safe.</b>（save 是動詞「拯救」，safe 才是形容詞「安全的」），這裡已改正。</p>
   </div>`;
   box.innerHTML=lesson+hw+`<div class="block hyj" id="hyjPractice"></div>`;
   box.querySelectorAll("[data-say]").forEach(b=>b.onclick=()=>hyjSay(b.dataset.say));
