@@ -1971,7 +1971,7 @@ body.noreward .star-hud{display:none}
           <div class="vsw-h">語音</div>
           <button role="menuitemradio" data-vo="us"><b>🇺🇸 美式英文</b><i>American English · en-US</i></button>
           <button role="menuitemradio" data-vo="uk"><b>🇬🇧 英式英文</b><i>British English · en-GB</i></button>
-          <button role="menuitemradio" data-vo="kokoro" disabled><b>🤖 Kokoro AI 錄音</b><i>準備中：預錄音檔尚未上傳</i></button>
+          <button role="menuitemradio" data-vo="kokoro"><b>🤖 Kokoro AI 錄音</b><i>預錄的 AI 語音（美式女聲）</i></button>
           <p class="vsw-note" id="voiceNote"></p>
         </div></div>
       <button class="hd-tool" id="themeBtn" type="button" aria-label="切換深色／淺色" title="切換深色／淺色"><span>🌙</span></button>
@@ -4692,6 +4692,28 @@ document.addEventListener("keydown",e=>{
   const pn=document.getElementById("panel-card"); if(!pn||!pn.classList.contains("active"))return;
   const b=document.getElementById(e.key==="ArrowRight"?"nextBtn":"prevBtn"); if(b&&!b.disabled){ e.preventDefault(); b.click(); }
 });
+/* ===== Kokoro AI 預錄音檔（kokoro/ 資料夾）：選了 Kokoro 時優先播放；沒有錄到的字句改用美式語音 ===== */
+const KOK={idx:null,loading:null,a:null};
+function kokOn(){ return OPTV("accent")==="kokoro"; }
+function kokHash(t){ let h=0x811c9dc5; const b=new TextEncoder().encode(String(t).trim()); for(let i=0;i<b.length;i++){ h^=b[i]; h=Math.imul(h,0x01000193)>>>0; } return ("0000000"+h.toString(16)).slice(-8); }
+function kokLoad(){
+  if(KOK.idx) return Promise.resolve(KOK.idx);
+  if(!KOK.loading) KOK.loading=fetch("kokoro/index.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{
+    if(!j) return null; KOK.idx={w:new Set(j.w||[]),s:new Set(j.s||[]),voice:j.voice||"af_heart"}; try{voiceUI();}catch(e){} return KOK.idx; }).catch(()=>null);
+  return KOK.loading;
+}
+function kokUrl(t){ if(!KOK.idx) return null; const h=kokHash(t); return KOK.idx.w.has(h)?"kokoro/w/"+h+".mp3":KOK.idx.s.has(h)?"kokoro/s/"+h+".mp3":null; }
+function kokStop(){ try{ if(KOK.a){ KOK.a.onended=null; KOK.a.onerror=null; KOK.a.pause(); } }catch(e){} KOK.a=null; }
+/* pbr＝播放速度（1＝原速）；回傳 true 表示已經由 Kokoro 播放 */
+function kokPlay(t,pbr,onEnd){
+  if(!kokOn()) return false; const u=kokUrl(t); if(!u) return false;
+  kokStop(); try{speechSynthesis.cancel();}catch(e){}
+  const a=new Audio(u); a.preservesPitch=true; a.mozPreservesPitch=true; a.webkitPreservesPitch=true;
+  a.playbackRate=Math.max(0.5,Math.min(2,pbr||1)); KOK.a=a;
+  let done=false; const fin=()=>{ if(done) return; done=true; if(KOK.a===a) KOK.a=null; onEnd&&onEnd(); };
+  a.onended=fin; a.onerror=fin; a.play().catch(fin);
+  return true;
+}
 function speak(text,lang="en-US",rate){
   try{ _speak(text,lang,rate); }catch(e){}          /* 語音被瀏覽器擋掉時，靜音但不中斷 */
 }
@@ -4701,6 +4723,7 @@ function vcRoute(text,lang){
   return null;
 }
 function _speak(text,lang="en-US",rate){
+  if(/^en/i.test(lang||"")&&kokPlay(text,(rate||R_NORM)/R_NORM)) return;
   /* v25：有真人錄音就優先播真人音（合成語音是退路，不是示範） */
   const _rt=vcRoute(text,lang);
   try{ if(!_rt&&OPTV("human")&&/^en/i.test(lang||"")&&voxHas(text)){ voxPlay(text,rate); return; } }catch(e){}
@@ -4730,13 +4753,14 @@ function _vNuclei(s){const out=[];let i=0;while(i<s.length){const two=s.slice(i,
 function stressVowel(kk){const s=_vFirstKK(kk);const ns=_vNuclei(s);if(!ns.length)return null;let sv=ns[0].v;const sp=s.indexOf("ˈ");if(sp>=0){const af=ns.find(n=>n.pos>sp);if(af)sv=af.v;}return sv;}
 
 let _seq={stop:true,id:0};
-function stopSeq(){_seq.stop=true;_seq.id++;try{if("speechSynthesis" in window)speechSynthesis.cancel();}catch(e){}if(_wd){clearInterval(_wd);_wd=null;}}
+function stopSeq(){kokStop();_seq.stop=true;_seq.id++;try{if("speechSynthesis" in window)speechSynthesis.cancel();}catch(e){}if(_wd){clearInterval(_wd);_wd=null;}}
 function playSeq(words,onEach,onDone){
   stopSeq();
   const myId=++_seq.id;_seq.stop=false;let i=0;
   const step=()=>{
     if(_seq.stop||_seq.id!==myId||i>=words.length){if(onDone)onDone();return;}
     const w=words[i];if(onEach)onEach(i,w);i++;
+    if(kokPlay(w.w,.9/R_NORM,()=>{if(!_seq.stop&&_seq.id===myId)setTimeout(step,320);})) return;
     try{speechSynthesis.cancel();}catch(e){}
     const u=new SpeechSynthesisUtterance(sayAs(w.w));u.lang="en-US";u.rate=.9;_utterRef=u;
     try{ const rt=vcRoute(w.w,"en-US"); if(rt){u.lang=rt.lang;u.voice=vcVoice("uk",u.rate);} }catch(e){}
@@ -4755,6 +4779,7 @@ function tourPlay(steps,onEach,onDone){
   const step=()=>{
     if(_seq.stop||_seq.id!==myId||i>=steps.length){if(onDone)onDone(_seq.stop||_seq.id!==myId);return;}
     const s=steps[i];if(onEach)onEach(i,s);i++;
+    if(!/^zh/i.test(s.lang||"")&&kokPlay(s.t,(s.rate||.9)/R_NORM,()=>{if(!_seq.stop&&_seq.id===myId)setTimeout(step,s.gap||360);})) return;
     try{speechSynthesis.cancel();}catch(e){}
     const u=new SpeechSynthesisUtterance(/^zh/i.test(s.lang||"")?s.t:sayAs(s.t));u.lang=s.lang||"en-US";u.rate=s.rate||.9;_utterRef=u;
     /* 序列播放原本沒指定音色，會落到瀏覽器預設那一支：
@@ -6340,8 +6365,9 @@ function vcVoice(acc,rate){
 }
 function vcLang(acc){ return acc==="uk"?"en-GB":"en-US"; }
 let _vcSeq=0;
-function vcStop(){ _vcSeq++; stopSeq(); try{ if(_voxAudio)_voxAudio.pause(); }catch(e){} document.querySelectorAll(".vc-sp.on").forEach(b=>b.classList.remove("on")); document.querySelectorAll(".vc-tok.now").forEach(t=>t.classList.remove("now")); }
+function vcStop(){ _vcSeq++; stopSeq(); kokStop(); try{ if(_voxAudio)_voxAudio.pause(); }catch(e){} document.querySelectorAll(".vc-sp.on").forEach(b=>b.classList.remove("on")); document.querySelectorAll(".vc-tok.now").forEach(t=>t.classList.remove("now")); }
 function vcUtter(text,acc,rate,onEnd){
+  if(kokPlay(text,rate,onEnd)) return;
   if(!("speechSynthesis" in window)){ onEnd&&onEnd(); return; }
   const u=new SpeechSynthesisUtterance(sayAs(text)); u.lang=vcLang(acc); u.rate=rate;
   const v=vcVoice(acc,rate); if(v) u.voice=v;
@@ -6541,7 +6567,7 @@ function vcBarHtml(opt){
     <div class="vc-speeds" role="group" aria-label="語速">
       ${VC_MODES.map(m=>`<button class="vc-sp" data-m="${m.k}"><b>${m.n} ${m.t}</b><i>${m.pct||m.en}</i></button>`).join("")}
     </div>
-    <div class="vc-voice">🔈 ${v?`${esc(v.name)}（${esc(v.lang)}）`:"這台裝置沒有可用的"+(acc==="uk"?"英式":"美式")+"英語語音"}</div>
+    <div class="vc-voice">🔈 ${kokOn()?`Kokoro AI 錄音${kokUrl(opt.en||"")?"":"（這一句還沒有錄音，改用 "+(v?esc(v.name):"美式語音")+"）"}`:v?`${esc(v.name)}（${esc(v.lang)}）`:"這台裝置沒有可用的"+(acc==="uk"?"英式":"美式")+"英語語音"}</div>
     <div class="vc-msg"></div>
     ${opt.tools===false?"":`<div class="vc-tools">
       <button class="vc-t" data-t="replay">🔁 重播</button>
@@ -6562,7 +6588,7 @@ function vcBind(root,en,opt){
   root.querySelectorAll(".vc-acc button").forEach(b=>b.onclick=()=>{
     if(b.dataset.acc==="uk"&&!vcVoiceGB()){ vcNotice(root,"這台裝置沒有英式（en-GB）語音，所以不能切換——不會拿美式音色冒充英式。Edge（Sonia、Ryan 等 Natural 音色）或 Chrome（Google UK English）都有。"); return; }
     vcStop(); OPTSET("accent",b.dataset.acc); try{voiceUI();}catch(e){}
-    if(opt.rerender) opt.rerender(); else { const h=document.createElement("div"); h.innerHTML=vcBarHtml(opt); root.querySelector(".vc-bar").replaceWith(h.firstElementChild); vcBind(root,en,opt); }
+    if(opt.rerender) opt.rerender(); else { const h=document.createElement("div"); h.innerHTML=vcBarHtml(Object.assign({en},opt)); root.querySelector(".vc-bar").replaceWith(h.firstElementChild); vcBind(root,en,opt); }
   });
   root.querySelectorAll(".vc-sp").forEach(b=>b.onclick=()=>{
     if(b.classList.contains("on")){ vcStop(); return; }
@@ -6614,7 +6640,7 @@ function openVC(list,i){
     <div class="vc-hd"><b>🎧 句子練習</b><span>${_vcList.length>1?`${_vcIdx+1} / ${_vcList.length}`:""}</span><button class="vc-x" aria-label="關閉">✕</button></div>
     <div class="vc-en en">${esc(s.en)}</div>${s.zh?`<div class="vc-zh">${esc(s.zh)}</div>`:""}
     <div class="vc-flow">Listen → Notice → Imitate → Record → Compare → Express</div>
-    ${vcBarHtml({next:_vcList.length>1})}
+    ${vcBarHtml({next:_vcList.length>1,en:s.en})}
     <p class="vc-priv">錄音只存在這個分頁裡，不會上傳；關掉頁面就消失。這裡不打發音分數——沒有可靠的評分技術，就不假裝有。</p>
   </div>`;
   m.classList.add("show"); document.body.classList.add("vc-open");
@@ -6871,7 +6897,7 @@ function renderSpeak(){
         <div class="sp-zh">${esc(s.zh)}</div>
         <div class="sp-target ${spRevealed?"":"hidden"}" id="spTarget">${target}</div>
         <div class="sp-legend"><span class="lg-dot">•</span> <b>粗體＝重音字</b>（要念清楚、計滿分）　／　淡字＝弱讀　／　<i>斜體 a · the</i> 等冠詞不計分</div>
-        <div class="sp-vc" id="spVC">${vcBarHtml({tools:false})}</div>
+        <div class="sp-vc" id="spVC">${vcBarHtml({tools:false,en:s.en})}</div>
         <div class="sp-actions">
           <button class="b-chunk" id="spChunkBtn">🧩 逐塊播放</button>
         </div>
@@ -6943,6 +6969,7 @@ function stopChunks(){
   const b=document.getElementById("spChunkBtn");if(b){b.classList.remove("playing");b.textContent="🧩 逐塊播放";}
 }
 function speakChunk(text,done){
+  if(kokPlay(text,.8/R_NORM,done)) return;
   if(!("speechSynthesis" in window)){if(done)done();return;}
   try{ window.speechSynthesis.cancel(); }catch(e){ if(done)done(); return; }if(_wd){clearInterval(_wd);_wd=null;}
   const u=new SpeechSynthesisUtterance(sayAs(text));u.lang="en-US";u.rate=.8;
@@ -9556,10 +9583,11 @@ function themeNow(){ return document.documentElement.getAttribute("data-theme")=
 /* ===== 頁首語音切換：美式／英式／Kokoro（Kokoro 預錄音檔上傳後開啟） ===== */
 function voiceUI(){
   const acc=vcAccent(), ic=document.getElementById("voiceIc"), m=document.getElementById("voiceMenu");
-  if(ic) ic.textContent=acc==="uk"?"UK":"US";
-  if(m){ m.querySelectorAll("[data-vo]").forEach(b=>b.setAttribute("aria-checked",String(b.dataset.vo===acc)));
+  const kk=kokOn();
+  if(ic) ic.textContent=kk?"AI":acc==="uk"?"UK":"US";
+  if(m){ m.querySelectorAll("[data-vo]").forEach(b=>b.setAttribute("aria-checked",String(b.dataset.vo===(kk?"kokoro":acc))));
     const n=document.getElementById("voiceNote"), gb=vcVoiceGB();
-    if(n) n.textContent=acc==="uk"?(gb?"目前：英式 "+gb.name:"這台裝置沒有英式語音，暫時用美式播放。"):"KK 音標與專利積木都是美式；切成英式時，單字與句子都改用英式語音朗讀。"; }
+    if(n) n.textContent=kk?(KOK.idx?`Kokoro 已預錄：單字 ${KOK.idx.w.size} 個、例句 ${KOK.idx.s.size} 句；沒有錄到的會改用美式語音。`:"正在載入 Kokoro 音檔清單…"):acc==="uk"?(gb?"目前：英式 "+gb.name:"這台裝置沒有英式語音，暫時用美式播放。"):"KK 音標與專利積木都是美式；切成英式時，單字與句子都改用英式語音朗讀。"; }
   document.querySelectorAll(".vc-acc [data-acc]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.acc===acc)));
 }
 (function(){
@@ -9574,11 +9602,12 @@ function voiceUI(){
     if(v==="uk"&&!vcVoiceGB()){ const n=document.getElementById("voiceNote"); if(n) n.textContent="這台裝置沒有英式（en-GB）語音，無法切換——不會拿美式冒充英式。請改用 Edge 或 Chrome。"; return; }
     try{ vcStop(); stopTour(); }catch(e){}
     OPTSET("accent",v); voiceUI(); close();
-    speak(v==="uk"?"Hello! This is British English.":"Hello! This is American English.","en-US",R_NORM);
+    if(v==="kokoro"){ kokLoad().then(ix=>{ voiceUI(); if(!ix){ OPTSET("accent","us"); voiceUI(); const n=document.getElementById("voiceNote"); if(n) n.textContent="讀不到 Kokoro 音檔（kokoro 資料夾），先改回美式。"; } else speak("hello","en-US",R_NORM); }); }
+    else speak(v==="uk"?"Hello! This is British English.":"Hello! This is American English.","en-US",R_NORM);
     const sh=document.getElementById("vcSheet"); if(sh&&sh.classList.contains("show")&&_vcList) openVC(_vcList,_vcIdx);
     if(curTab==="speak") try{ renderSpeak(); }catch(e){}
   }));
-  voiceUI();
+  voiceUI(); if(kokOn()) kokLoad();
   try{ speechSynthesis.addEventListener("voiceschanged",voiceUI); }catch(e){}
 })();
 function themeApply(t){
