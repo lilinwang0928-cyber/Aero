@@ -553,6 +553,25 @@
     padding:11px 14px;font-size:.84rem;line-height:1.55;font-weight:600;box-shadow:var(--shadow);
     opacity:0;transform:translateY(8px) scale(.94);transition:.24s;display:none;cursor:pointer}
   .aero-bubble.show{display:block;opacity:1;transform:none}
+  .aero-wrap{position:relative;pointer-events:auto}
+  .aero-avatar{touch-action:none}
+  .aero-hide{position:absolute;top:-4px;right:-4px;width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:var(--ink);color:#fff;
+    font:900 .9rem/1 system-ui;display:grid;place-items:center;cursor:pointer;padding:0;box-shadow:0 2px 6px rgba(0,0,0,.25);opacity:.85}
+  .aero-hide:hover{opacity:1}
+  .aero-tab{display:none;pointer-events:auto;border:none;cursor:pointer;padding:0 4px 0 0;width:30px;height:44px;border-radius:0 14px 14px 0;
+    background:linear-gradient(150deg,#fff,#dff1fb);box-shadow:0 4px 12px rgba(30,58,95,.25);overflow:hidden;opacity:.85}
+  .aero-tab img{width:40px;height:40px;margin-left:-12px;object-fit:cover}
+  .aero-tab:hover{opacity:1}
+  #aeroDock.collapsed{left:0!important;right:auto!important;bottom:calc(90px + env(safe-area-inset-bottom))!important;top:auto!important}
+  #aeroDock.collapsed .aero-wrap,#aeroDock.collapsed .aero-bubble{display:none!important}
+  #aeroDock.collapsed .aero-tab{display:block}
+  #aeroDock.moved{flex-direction:column}
+  #aeroDock.moved.on-top{flex-direction:column-reverse}
+  #aeroDock.moved.on-right{align-items:flex-end}
+  #aeroDock.moved:not(.on-right){align-items:flex-start}
+  /* 內容底部留安全邊距，最後幾行可以捲到 Aero 上方 */
+  .panel{padding-bottom:max(26px,calc(96px + env(safe-area-inset-bottom)))!important}
+
   .aero-bubble b{color:#8fe0f8}
   .aero-modal{position:fixed;inset:0;background:rgba(16,34,58,.62);backdrop-filter:blur(4px);z-index:90;display:none;align-items:center;justify-content:center;padding:20px}
   .aero-modal.show{display:flex;animation:fade .3s ease}
@@ -8047,9 +8066,9 @@ function renderDcPicker(area){
     <div class="sor-rules">
       <div class="sr-rule"><span>1</span><b>先音後字</b><i>前兩階故意不顯示拼字</i></div>
       <div class="sr-rule"><span>2</span><b>音素級回饋</b><i>指出哪一個音寫錯，不只說「錯了」</i></div>
-      <div class="sr-rule"><span>5</span><b>不唸孤立音素</b><i>改用真字最小對比，避免多出「ㄜ」</i></div>
-      <div class="sr-rule"><span>3</span><b>逐步揭露拼字</b><i>三層鷹架，從全給到全不給</i></div>
-      <div class="sr-rule"><span>4</span><b>間隔提取</b><i>在快忘記時把字送回你面前</i></div>
+      <div class="sr-rule"><span>3</span><b>不唸孤立音素</b><i>改用真字最小對比，避免多出「ㄜ」</i></div>
+      <div class="sr-rule"><span>4</span><b>逐步揭露拼字</b><i>三層鷹架，從全給到全不給</i></div>
+      <div class="sr-rule"><span>5</span><b>間隔提取</b><i>在快忘記時把字送回你面前</i></div>
     </div>
     <button class="s44-open" id="dcTo44"><span>44</span><b>美語 44 音對照表</b><i>例字・KK・積木・自然發音・注音對錯</i></button>
     <button class="ds-link" id="dcToDesign">這些設計背後的理由、代價與反對意見 → 設計分頁</button>
@@ -8800,12 +8819,39 @@ function aeroPanelHtml(){
   </div>`;
 }
 
+/* ---------- Aero 浮動頭像：可拖移、可收合，位置記在這台裝置 ---------- */
+function aeroDockInit(dock){
+  const KEY="aero_dock";
+  let st={}; try{ st=JSON.parse(localStorage.getItem(KEY)||"{}")||{}; }catch(e){}
+  const saveSt=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(st)); }catch(e){} };
+  const place=()=>{
+    dock.classList.toggle("collapsed",!!st.c);
+    if(typeof st.x==="number"&&typeof st.y==="number"&&!st.c){
+      const W=innerWidth,H=innerHeight, x=Math.min(Math.max(4,st.x),W-70), y=Math.min(Math.max(70,st.y),H-70);
+      dock.style.left=x+"px"; dock.style.top=y+"px"; dock.style.right="auto"; dock.style.bottom="auto"; dock.classList.add("moved");
+      dock.classList.toggle("on-right",x>W/2); dock.classList.toggle("on-top",y<H/2);
+    } else { dock.style.left=dock.style.top=dock.style.right=dock.style.bottom=""; dock.classList.remove("moved","on-right","on-top"); }
+  };
+  place(); addEventListener("resize",place);
+  const av=dock.querySelector("#aeroAvatar");
+  let drag=null, moved=false;
+  av.addEventListener("pointerdown",e=>{ const r=av.getBoundingClientRect(); drag={dx:e.clientX-r.left,dy:e.clientY-r.top,sx:e.clientX,sy:e.clientY}; moved=false; try{av.setPointerCapture(e.pointerId);}catch(x){} });
+  av.addEventListener("pointermove",e=>{ if(!drag) return;
+    if(!moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<8) return;
+    moved=true; e.preventDefault(); st.x=e.clientX-drag.dx; st.y=e.clientY-drag.dy; st.c=false; place(); });
+  const end=()=>{ if(drag&&moved) saveSt(); drag=null; };
+  av.addEventListener("pointerup",end); av.addEventListener("pointercancel",end);
+  av.addEventListener("click",e=>{ if(moved){ e.stopImmediatePropagation(); e.preventDefault(); moved=false; } },true);
+  dock.querySelector("#aeroHide").onclick=e=>{ e.stopPropagation(); st.c=true; saveSt(); place(); const b=document.getElementById("aeroBubble"); if(b) b.classList.remove("show"); };
+  dock.querySelector("#aeroTab").onclick=e=>{ e.stopPropagation(); st.c=false; saveSt(); place(); };
+}
 /* ---------- 掛載 ---------- */
 function mountAero(){
   const dock=document.createElement("div");
   dock.id="aeroDock";
-  dock.innerHTML=`<div class="aero-bubble" id="aeroBubble"></div><button class="aero-avatar" id="aeroAvatar" aria-label="Aero"><img src="${AEROIMG.hero}" alt="Aero"></button>`;
+  dock.innerHTML=`<div class="aero-bubble" id="aeroBubble"></div><div class="aero-wrap"><button class="aero-avatar" id="aeroAvatar" aria-label="Aero（可拖移）" title="點一下聽提示；按住可拖到別的位置"><img src="${AEROIMG.hero}" alt="Aero"></button><button class="aero-hide" id="aeroHide" aria-label="收合 Aero" title="收合 Aero">–</button></div><button class="aero-tab" id="aeroTab" aria-label="展開 Aero" title="展開 Aero"><img src="${AEROIMG.hero}" alt=""></button>`;
   document.body.appendChild(dock);
+  aeroDockInit(dock);
   const modal=document.createElement("div");
   modal.id="aeroModal"; modal.className="aero-modal";
   modal.innerHTML=`<div class="ai-box">
