@@ -39,6 +39,7 @@
     color:var(--text);line-height:1.55;min-height:100vh;padding-bottom:92px}
   .en{font-family:"Segoe UI",-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
 
+  html{scroll-padding-top:calc(var(--hdr,96px) + 12px)}
   header{background:linear-gradient(120deg,#16304f 0,#1e3a5f 48%,#2a5580 100%);color:#eaf2fb;
     padding:calc(12px + env(safe-area-inset-top)) 16px 12px;position:sticky;top:0;z-index:30;box-shadow:var(--shadow-sm)}
   .head-row{max-width:860px;margin:0 auto;display:flex;align-items:center;gap:13px}
@@ -277,6 +278,10 @@
   .sp-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px 18px;box-shadow:var(--shadow-sm)}
   .sp-from{font-size:.72rem;font-weight:800;color:var(--sage);letter-spacing:1px;margin-bottom:8px}
   .sp-zh{font-size:1.02rem;color:var(--text);font-weight:600;margin-bottom:6px}
+  .sp-hidnote{font-size:.8rem;color:var(--muted);background:var(--mist);border-radius:10px;padding:7px 10px;margin:8px 0 0;line-height:1.5}
+  .list-seg button{white-space:nowrap;min-width:0}
+  @media(max-width:520px){ .list-seg button{font-size:.76rem;padding:9px 2px} .list-seg .ic{display:none}
+  }
   .sp-target{font-size:1.15rem;font-weight:700;color:var(--ink);line-height:1.7;margin:10px 0}
   .sp-target .tw{padding:1px 3px;border-radius:4px;transition:.2s;position:relative;display:inline-block}
   .sp-target .tw.stress{font-weight:800;color:var(--ink)}
@@ -350,7 +355,18 @@
   .schema{background:#152c49;color:#cfe0f2;border-radius:11px;padding:13px;font-size:.72rem;line-height:1.55;overflow-x:auto;margin-top:10px;display:none;white-space:pre;font-family:ui-monospace,Menlo,Consolas,monospace}
   .schema.show{display:block}
   footer{max-width:860px;margin:14px auto 0;padding:0 16px;text-align:center}
-  .reset-link{background:none;border:none;color:var(--muted);font-size:.78rem;font-family:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+  .ask-modal{position:fixed;inset:0;z-index:130;background:rgba(16,34,58,.55);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:20px}
+  .ask-modal.show{display:flex}
+  .ask-box{background:var(--paper);color:var(--text);border-radius:18px;padding:18px 18px 14px;max-width:360px;width:100%;box-shadow:0 18px 40px rgba(0,0,0,.3)}
+  .ask-box p{font-size:.95rem;line-height:1.7;color:var(--ink);font-weight:700}
+  .ask-box small{display:block;font-weight:500;color:var(--muted);font-size:.8rem;margin-top:4px}
+  .ask-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+  .ask-btns .btn{min-height:42px}
+  .ac-def{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:.74rem;margin:6px 4px 2px;color:var(--muted)}
+  .ac-def dt{font-weight:800;color:var(--ink);white-space:nowrap} .ac-def dt b{color:var(--sage)} .ac-def dd{margin:0}
+  .awm-list{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+  .reset-link{background:none;border:none;color:var(--muted);font-size:.7rem;font-family:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px;opacity:.55;padding:6px}
+  .reset-link::before{content:"⚙︎ ";}
   .reset-link:hover{color:var(--coral)}
   @media (prefers-reduced-motion:reduce){.card{transition:none}.b-rec.recording{animation:none}}
 
@@ -811,7 +827,8 @@
   /* 窄螢幕：標題不要換行，換行會把標題列撐高、擠掉導覽 */
   @media(max-width:430px){
     .titles h1{font-size:.96rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .titles h1 small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.56rem;letter-spacing:1.1px}
+    .titles h1 small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.56rem;letter-spacing:.6px}
+    .titles h1 small .sub-long{display:none}
     header{padding:calc(9px + env(safe-area-inset-top)) 12px 9px}
     .head-row{gap:9px}
     .brand-aero{width:38px;height:38px}
@@ -1511,7 +1528,7 @@ body.noreward .star-hud{display:none}
     border-radius:999px;padding:4px 9px;font:inherit;font-size:.78rem;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
   .vc-go i{font-style:normal;font-size:.7rem}
   .vc-go:hover{border-color:var(--sage);background:var(--aero-soft)}
-  .rs .vc-go{margin-top:2px;align-self:flex-start}
+  .rs .vc-go{margin:0 0 0 8px;vertical-align:middle;padding:2px 8px;font-size:.72rem}
   .vc-sheet{position:fixed;inset:0;z-index:95;background:rgba(16,34,58,.55);backdrop-filter:blur(3px);display:none;align-items:flex-end;justify-content:center}
   .vc-sheet.show{display:flex}
   body.vc-open{overflow:hidden}
@@ -1970,17 +1987,18 @@ body.noreward .star-hud{display:none}
   <div class="head-row">
     <button class="brand-aero" id="brandAero" aria-label="Aero 自我介紹"></button>
     <div class="titles">
-      <h1>互動背單字<small>AERO ‧ 語音 × 認知教練</small></h1>
+      <h1>互動背單字<small>AERO<span class="sub-long"> ‧ 語音 × 認知教練</span></small></h1>
     </div>
     <div class="ring">
       <div class="star-hud" id="starHud">⭐ <b>0</b><span>星星</span></div>
       <div class="streak"><div class="fire">🔥</div><b id="streakNum">0</b><span>連續天</span></div>
       <div class="ringbox">
-        <div class="stat"><b id="ringTxt">0 / 0</b><br><span>已熟記</span></div>
-        <svg width="44" height="44" viewBox="0 0 46 46">
+        <div class="stat"><b id="ringTxt">0 / 0</b><br><span>本單元已熟記</span></div>
+        <svg width="44" height="44" viewBox="0 0 46 46" aria-hidden="true">
           <circle cx="23" cy="23" r="19" fill="none" stroke="#2f5580" stroke-width="6"/>
           <circle id="ringArc" cx="23" cy="23" r="19" fill="none" stroke="#5fd0f0" stroke-width="6"
                   stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="119.4" transform="rotate(-90 23 23)"/>
+          <text id="ringPct" x="23" y="24" text-anchor="middle" dominant-baseline="middle" font-size="11" font-weight="800" fill="#fff">0%</text>
         </svg>
       </div>
     </div>
@@ -2024,9 +2042,9 @@ body.noreward .star-hud{display:none}
     <div class="search-wrap"><input id="searchBox" type="text" placeholder="搜尋英文字、KK 音標或中文意思…"></div>
     <div class="list-tools">
       <div class="list-seg" id="listSeg">
-        <button class="on" data-lm="normal">📋 一般清單</button>
-        <button data-lm="pos">🏷️ 詞性分類</button>
-        <button data-lm="syll">🧩 音節×母音</button>
+        <button class="on" data-lm="normal"><span class="ic">📋 </span>一般清單</button>
+        <button data-lm="pos"><span class="ic">🏷️ </span>詞性分類</button>
+        <button data-lm="syll"><span class="ic">🧩 </span>音節×母音</button>
       </div>
     </div>
     <div id="listArea"></div>
@@ -4833,6 +4851,8 @@ function renderStreak(){document.getElementById("streakNum").textContent=display
 function updateRing(){
   const ws=activeUnit().words, known=ws.filter(w=>PROG()[w.id]==="known").length, total=ws.length;
   document.getElementById("ringTxt").textContent=known+" / "+total;
+  const pc=total?Math.round(known/total*100):0, rp=document.getElementById("ringPct"); if(rp) rp.textContent=pc+"%";
+  const rb=document.querySelector(".ringbox"); if(rb){ rb.title=`本單元已熟記 ${known} / ${total} 字（${pc}%）：在單字卡按「記住了」就會算進來`; rb.setAttribute("aria-label",rb.title); }
   document.getElementById("ringArc").style.strokeDashoffset=(2*Math.PI*19)*(1-(total?known/total:0));
 }
 function buildUnitSelect(){
@@ -4863,6 +4883,8 @@ document.querySelectorAll(".tab").forEach(t=>{
     t.classList.add("active"); curTab=t.dataset.tab;
     document.getElementById("panel-"+curTab).classList.add("active");
     renderCurrent();
+    /* 換分頁一律回到頁首，避免上一頁的捲動位置讓新頁頂端藏在標頭下 */
+    try{ window.scrollTo({top:0}); }catch(e){ window.scrollTo(0,0); }
   });
 });
 function renderCurrent(){
@@ -5544,7 +5566,7 @@ function zbBindEditor(){
     }catch(e){ alert("這段內容不是有效的對照表。應該長得像 {\"s\":\"ㄙ\",\"h\":\"ㄏ\"}。"); }
   };
   const cl=document.getElementById("zbClear");
-  if(cl)cl.onclick=()=>{ if(confirm("清空整張對照表？這台裝置上填的內容會全部消失。")){ _ZB={}; zbSave(); renderMe(); } };
+  if(cl)cl.onclick=()=>askConfirm("清空整張對照表？這台裝置上填的內容會全部消失。","清空",()=>{ _ZB={}; zbSave(); renderMe(); },true);
 }
 
 function renderCard(){
@@ -5871,6 +5893,7 @@ function makeClozeItems(){
   return res;
 }
 function startQuiz(scope,dir,onlyMistakes,mode,count){
+  try{ window.scrollTo({top:0}); }catch(e){}
   mode=mode||"choice";count=count||"10";
   let pool;
   if(onlyMistakes){scope=scope||"mix";
@@ -5907,7 +5930,7 @@ function qHead(){
     <div class="g-bar">
       <div class="g-trophy" id="gTrophy">🏆</div>
       <div class="g-track">
-        <div class="g-frac" id="gFrac">${q.pos}/${total}</div>
+        <div class="g-frac" id="gFrac">第 ${Math.min(q.pos+1,total)} / ${total} 題</div>
         <div class="g-fill" id="gFill" style="width:${pct}%"></div>${stars}
       </div>
     </div>
@@ -5962,12 +5985,25 @@ function rankOf(acc){
   if(acc>=40)return ["C","c","再複習一輪會更好"];
   return ["D","d","別氣餒，回單字卡多練習"];
 }
+/* ===================== 頁內確認視窗（取代 confirm：有些內建瀏覽器、App 會擋掉 confirm，按了像沒反應） ===================== */
+function askConfirm(msg,okText,onOk,danger){
+  let m=document.getElementById("askBox");
+  if(!m){ m=document.createElement("div"); m.id="askBox"; m.className="ask-modal"; m.setAttribute("role","dialog"); m.setAttribute("aria-modal","true"); document.body.appendChild(m); }
+  m.innerHTML=`<div class="ask-box"><p>${msg}</p><div class="ask-btns"><button class="btn" data-no>取消</button><button class="btn ${danger?"btn-danger":"btn-primary"}" data-ok>${okText||"確定"}</button></div></div>`;
+  m.classList.add("show");
+  const close=()=>m.classList.remove("show");
+  m.querySelector("[data-no]").onclick=close;
+  m.querySelector("[data-ok]").onclick=()=>{ close(); onOk&&onOk(); };
+  m.onclick=e=>{ if(e.target===m) close(); };
+  setTimeout(()=>{ const b=m.querySelector("[data-ok]"); if(b) b.focus(); },30);
+}
 function bindQBack(){
   const b=document.getElementById("qBack");if(!b)return;
   b.addEventListener("click",()=>{
     const q=quizState;
-    if(q&&q.pos>0&&!confirm("要結束本次測驗並返回設定嗎？本次進度不會計入紀錄。"))return;
-    quizState=null;renderQuizIntro();
+    const leave=()=>{ try{stopSeq();}catch(e){} quizState=null;renderQuizIntro(); try{scrollTo({top:0});}catch(e){} };
+    if(q&&q.pos>0) askConfirm("要結束這次測驗、回到設定嗎？<br><small>這次的作答不會計入紀錄。</small>","結束測驗",leave,true);
+    else leave();
   });
 }
 function afterAnswer(correct,item,picked){
@@ -5990,7 +6026,7 @@ function afterAnswer(correct,item,picked){
   /* 即時更新頂部進度與計分 */
   const done=q.pos+1, pct=(done/total)*100;
   const fill=document.getElementById("gFill");if(fill)fill.style.width=pct+"%";
-  const frac=document.getElementById("gFrac");if(frac)frac.textContent=done+"/"+total;
+  const frac=document.getElementById("gFrac");if(frac)frac.textContent="第 "+done+" / "+total+" 題 · 已答";
   const pts=document.getElementById("gPts");if(pts)pts.textContent=(q.points||0)+" XP";
   const cb=document.getElementById("gCombo");
   if(cb){cb.textContent="🔥 連對 "+(q.combo||0);
@@ -6914,6 +6950,7 @@ function renderSpeak(){
       <div class="sp-card">
         <div class="sp-from">出自單字 ‧ ${esc(s.word)}</div>
         <div class="sp-zh">${esc(s.zh)}</div>
+        ${spRevealed?"":`<div class="sp-hidnote">🙈 英文已隱藏，先用耳朵聽；要看句子請按下方「👁️ 顯示英文」</div>`}
         <div class="sp-target ${spRevealed?"":"hidden"}" id="spTarget">${target}</div>
         <div class="sp-legend"><span class="lg-dot">•</span> <b>粗體＝重音字</b>（要念清楚、計滿分）　／　淡字＝弱讀　／　<i>斜體 a · the</i> 等冠詞不計分</div>
         <div class="sp-vc" id="spVC">${vcBarHtml({tools:false,en:s.en})}</div>
@@ -7209,7 +7246,7 @@ function renderRead(){
   if(!readState||readState.rid!==rid){ readState={rid:rid,ans:{},score:0,done:false}; }
   const R=READINGS[rid], st=readState, rec=RD()[rid]||{};
   const chunks=R.c.map((c,i)=>`<div class="rd-ck" data-ck="${i}"><span class="cico">🔊</span><span class="ce en">${esc(c[0])}</span><span class="cz">${esc(c[1])}</span></div>`).join("");
-  const sents=R.p.map((p,i)=>`<div class="rs" data-s="${i}"><div class="rn">${i+1}</div><div class="rc"><div class="ren en">${rdSent(p[0])}</div><div class="rzh">${esc(p[1])}</div></div><button class="vc-go" data-rs="${i}" aria-label="第 ${i+1} 句跟讀練習">🎧<i>跟讀</i></button></div>`).join("");
+  const sents=R.p.map((p,i)=>`<div class="rs" data-s="${i}"><div class="rn">${i+1}</div><div class="rc"><div class="ren en">${rdSent(p[0])}<button class="vc-go" data-rs="${i}" aria-label="第 ${i+1} 句跟讀練習">🎧<i>跟讀</i></button></div><div class="rzh">${esc(p[1])}</div></div></div>`).join("");
   const qs=R.q.map((q,i)=>{
     const a=st.ans[i];
     const opts=q[1].map((o,j)=>{
@@ -8758,14 +8795,15 @@ function openAeroIntro(){
     speak(st.say,"zh-TW",1);
   };
   render();
-  m.querySelector("#aiNext").onclick=()=>{ if(i<AERO_INTRO.length-1){i++;render();} else closeAeroIntro(); };
+  m.querySelector("#aiNext").onclick=()=>{ if(i<AERO_INTRO.length-1){i++;render();} else closeAeroIntro(true); };
   m.querySelector("#aiReplay").onclick=()=>speak(AERO_INTRO[i].say,"zh-TW",1);
-  m.querySelector("#aiSkip").onclick=closeAeroIntro;
+  m.querySelector("#aiSkip").onclick=()=>closeAeroIntro(false);
 }
-function closeAeroIntro(){
+/* heard＝真的聽到最後一句才算；按「略過介紹」只記住看過，不發「初次見面」獎卡 */
+function closeAeroIntro(heard){
   try{speechSynthesis.cancel();}catch(e){}
   document.getElementById("aeroModal").classList.remove("show");
-  const a=AE(); a.met=true; save(); checkAwards();
+  const a=AE(); a.met=true; if(heard===true) a.heard=true; save(); checkAwards();
   setTimeout(()=>aeroSay("卡住了就點我一下，我都在 👋","happy",4000),400);
 }
 
@@ -8776,13 +8814,16 @@ function aeroRadar(){
   const qlog=QLOG().slice(-10);
   const acc=qlog.length?Math.round(qlog.reduce((a,x)=>a+x.score/x.total,0)/qlog.length*100):0;
   const rd=DB.readings||{}, rdone=Object.keys(rd).filter(k=>rd[k].done).length;
+  /* 五個分數都是 0–100%，定義寫在雷達圖下方；聽說量和「今日任務」用同一個目標（3 次） */
+  const sp=t.speak||0, sk=displayStreak();
   const V=[
-    ["單字量",Math.min(100,Math.round(known/Math.max(1,ws.length)*100))],
-    ["測驗力",acc],
-    ["聽說量",Math.min(100,(t.speak||0)*20)],
-    ["閱讀量",Math.min(100,Math.round(rdone/50*100))],
-    ["持續力",Math.min(100,displayStreak()*14)]
+    ["單字量",Math.min(100,Math.round(known/Math.max(1,ws.length)*100)),`本單元已熟記 ${known} / ${ws.length} 字`],
+    ["測驗力",acc,qlog.length?`最近 ${qlog.length} 次測驗的平均答對率`:"還沒有測驗紀錄"],
+    ["聽說量",Math.min(100,Math.round(sp/3*100)),`今天聽說練習 ${Math.min(sp,3)} / 3 次`],
+    ["閱讀量",Math.min(100,Math.round(rdone/50*100)),`讀完短文 ${rdone} / 50 篇`],
+    ["持續力",Math.min(100,Math.round(sk/7*100)),`連續打卡 ${sk} 天（7 天＝100%）`]
   ];
+  aeroRadar._def=V;
   const cx=110,cy=100,R=68,n=V.length;
   const pt=(i,r)=>{const a=-Math.PI/2+i*2*Math.PI/n;return [cx+Math.cos(a)*r,cy+Math.sin(a)*r];};
   let grid="";
@@ -8810,6 +8851,7 @@ function aeroPanelHtml(){
       </div>
     </div>
     <div class="ac-radar">${aeroRadar()}</div>
+    <dl class="ac-def">${(aeroRadar._def||[]).map(v=>`<dt>${v[0]} <b>${v[1]}%</b></dt><dd>${esc(v[2])}</dd>`).join("")}</dl>
     <div class="ac-stats">
       <div><b>${L.days}</b><span>學習天數</span></div>
       <div><b>${L.known}</b><span>已熟記字</span></div>
@@ -8921,7 +8963,7 @@ function starBurst(n,why){
 
 /* ---------- 獎卡 ---------- */
 const AWARDS=[
-  {id:"hello", n:"初次見面", d:"聽完 Aero 的自我介紹", r:1, m:"happy", p:"heart", f:()=>AE().met},
+  {id:"hello", n:"初次見面", d:"聽完 Aero 的自我介紹（按到最後一句）", r:1, m:"happy", p:"heart", f:()=>AE().heard},
   {id:"first10", n:"起步走", d:"累計熟記 10 個單字", r:1, m:"happy", p:"book", f:()=>aeroLevel().known>=10},
   {id:"w100", n:"百字達人", d:"累計熟記 100 個單字", r:2, m:"cheer", p:"book", f:()=>aeroLevel().known>=100},
   {id:"w500", n:"五百里路", d:"累計熟記 500 個單字", r:3, m:"cheer", p:"trophy", f:()=>aeroLevel().known>=500},
@@ -8971,14 +9013,18 @@ function showNextAward(){
   if(!_awardQueue.length)return;
   const m=document.getElementById("awardModal");
   if(!m||!m.querySelector||!m.querySelector(".awm-body"))return;
-  const a=_awardQueue.shift();
+  /* 同時解鎖好幾張時一次顯示，按一下「收下」就關 */
+  const seen=new Set(), list=_awardQueue.splice(0).filter(a=>!seen.has(a.id)&&seen.add(a.id));
+  const sum=list.reduce((x,a)=>x+a.r*10,0);
   m.querySelector(".awm-body").innerHTML=`
-    <div class="awm-t">🎉 獲得新獎卡！</div>
-    ${awardCardHtml(a,true)}
-    <div class="awm-s">星星 +${a.r*10}</div>`;
+    <div class="awm-t">🎉 獲得新獎卡${list.length>1?` × ${list.length}`:""}！</div>
+    <div class="awm-list">${list.map(a=>awardCardHtml(a,true)).join("")}</div>
+    <div class="awm-s">星星 +${sum}</div>`;
   m.classList.add("show");
-  try{speak("恭喜你獲得新獎卡，"+a.n,"zh-TW",1);}catch(e){}
-  m.querySelector("#awmOk").onclick=()=>{ m.classList.remove("show"); setTimeout(showNextAward,320); };
+  try{speak("恭喜你獲得新獎卡，"+list.map(a=>a.n).join("、"),"zh-TW",1);}catch(e){}
+  const ok=m.querySelector("#awmOk");
+  ok.onclick=e=>{ e.stopPropagation(); try{speechSynthesis.cancel();}catch(x){} m.classList.remove("show"); if(_awardQueue.length) setTimeout(showNextAward,320); };
+  m.onclick=e=>{ if(e.target===m) ok.click(); };
 }
 function rewardPanelHtml(){
   try{ if(!OPTV("reward")||OPTV("plain"))return plainProgressHtml(); }catch(e){}
@@ -9115,7 +9161,7 @@ function dsStats(){
         else if(ph.length>7)excl.tooLong++; }
     }
   });
-  dsStats._c={words:all.length,units:BUILTIN_UNITS.length,clean:clean,dec:dec,
+  dsStats._c={words:all.length,uniq:new Set(all.map(w=>w.w)).size,units:BUILTIN_UNITS.length,clean:clean,dec:dec,
     excluded:all.length-dec,excl:excl,exList:exList,slots:slots,t1:t1,t2:t2,t3:t3,
     cf:cf,ambG:ambG,totG:totG,
     bank:mpExtra().length,readings:Object.keys(READINGS).length};
@@ -9166,7 +9212,7 @@ const DS_PARAMS=[
  {p:"可解碼門檻",v:"2–7 個音素，且形素對位無未知項",
   alt:"全部單字都進入解碼流程",
   why:"對位不確定時寧可不教。給錯的對應比不給更糟。",
-  cost:"188 字被排除，其中多數只是偏長，並非引擎失敗"},
+  cost:"{{EXCL}} 字被排除，其中多數只是偏長，並非引擎失敗"},
  {p:"對比限同類型",v:"母音只配母音，子音只配子音",
   alt:"任何相異音素皆可對比",
   why:"母音配子音的對比（如 /ə/ ↔ /d/）無法讓學生聽出目標音的特徵。",
@@ -9180,7 +9226,7 @@ const DS_PARAMS=[
 const DS_OBJ=[
  {q:"英文不是透明的拼字系統，硬把字拆成形素會誤導學生。",
   a:"同意這是真實風險，而且是這個工具最可能出錯的地方。處理方式是設門檻而非設信心：對位有任何未知項就整字排除，目前 "+
-    "1,973 字中排除 188 字。留下的字裡，形素—音素的對應是逐字計算出來的，不是套用規則表。",
+    "{{CARDS}} 張字卡中排除 {{EXCL}} 字。留下的字裡，形素—音素的對應是逐字計算出來的，不是套用規則表。",
   adopt:[
    {t:"yes", s:"每個進入解碼的字都加上「形素對位」三級標示，並把同一個形素在其他字裡的其他讀法直接列出來——把拼字系統的不透明變成教材內容，而不是藏起來。"},
    {t:"part",s:"字中含不發音字母、或對位含未確定項的字，明確標為「切分需要特別說明」，要求以整字發音為準、形素欄僅供參考。"},
@@ -9232,7 +9278,7 @@ const DS_LINE=[
  {t:"不朗讀孤立音素",
   w:"孤立的塞音必然帶上一個 schwa，教出來的音和它在字裡的音不一樣。這是 v22 的修正，不會再退回去——即使它讓「教音素」這件事變得更難做。"},
  {t:"對位有未知項的字，不教",
-  w:"寧可少教 188 字，也不冒險把一個字的拆法教錯。可解碼字數是結果，不是目標。"},
+  w:"寧可少教 {{EXCL}} 字，也不冒險把一個字的拆法教錯。可解碼字數是結果，不是目標。"},
  {t:"沒學會的字不省階段",
   w:"效率只能從已經證明會了的字上省。這條沒有開關。"},
  {t:"星星不可兌換、不解鎖內容、無排行榜、不與他人比較",
@@ -9415,8 +9461,15 @@ function voxRecord(word,onState){
   }).catch(()=>{ if(onState)onState("denied"); });
 }
 /* 語音來源 */
+/* iPhone／Mac 會把同一支音色列兩次（標準版與加強版，名字一樣）；同名同語言只留一支，優先留加強版 */
 function enVoices(){
-  try{ return (speechSynthesis.getVoices()||[]).filter(v=>/^en/i.test(v.lang||"")); }catch(e){ return []; }
+  try{
+    const all=(speechSynthesis.getVoices()||[]).filter(v=>/^en/i.test(v.lang||""));
+    const rank=v=>/premium|enhanced/i.test(v.voiceURI||"")?2:/compact/i.test(v.voiceURI||"")?0:1;
+    const m=new Map();
+    all.forEach(v=>{ const k=(v.name||"")+"|"+(v.lang||"").replace("_","-"); const o=m.get(k); if(!o||rank(v)>rank(o)) m.set(k,v); });
+    return all.filter(v=>m.get((v.name||"")+"|"+(v.lang||"").replace("_","-"))===v);
+  }catch(e){ return []; }
 }
 /* 挑音色：先找 Edge 的 Natural 音色（美式），再找 Google US English。
    Natural 音色是 Microsoft Edge 內建的（名稱像 Microsoft Aria Online (Natural) - English (United States)）；
@@ -9924,9 +9977,9 @@ function bindSettings(){
   if(sr)sr.onclick=()=>{ OPTSET("srDays",null); renderMe(); };
   const vc=document.getElementById("voxClear");
   if(vc)vc.onclick=()=>{
-    if(!confirm("確定清除全部真人錄音？此動作無法復原。"))return;
-    const keys=Array.from(VOX);
-    Promise.all(keys.map(k=>voxDel(k))).then(()=>renderMe());
+    askConfirm("確定清除全部真人錄音？此動作無法復原。","全部清除",()=>{
+      const keys=Array.from(VOX);
+      Promise.all(keys.map(k=>voxDel(k))).then(()=>renderMe()); },true);
   };
   const td=document.getElementById("stToDesign");
   if(td)td.onclick=()=>{ const b=document.querySelector('.tab[data-tab="design"]'); if(b)b.click(); };
@@ -9993,7 +10046,7 @@ function renderDesign(){
               其他不發音的字母也留在格子列裡標「不發音」，另外加一條<b>字母條</b>，
               把真實拼字逐字標出它屬於第幾個音。</dd>
             <dt class="warn">代價</dt><dd class="warn">只能收「一格一音」的字，而且要通過對位可信度檢查，
-              全庫 1,972 字裡只剩約 <b>52%</b> 可用。像 box（x 一個字母兩個音）
+              全庫 {{CARDS}} 張字卡裡只剩約 <b>52%</b> 可用。像 box（x 一個字母兩個音）
               會被排除，這類字要另外教——工具沒有涵蓋它。</dd>
           </dl>
         </div>
@@ -10024,7 +10077,7 @@ function renderDesign(){
       <p class="ds-note"><b>對位可信度：為什麼有一半的字不收。</b>
         形素—音素的切分是程式用動態規劃推出來的，不是人工標註，偶爾會切錯。
         切錯的字在「解碼」頁只是提示不準；但在拼寫頁，每一格都在宣告「這個音就是這樣寫」，
-        切錯就等於把錯的對應教出去。所以拼寫頁多加了一道檢查，把全庫 1,972 字的
+        切錯就等於把錯的對應教出去。所以拼寫頁多加了一道檢查，把全庫 {{CARDS}} 張字卡的
         每一組形素—音素對應都掃過一遍，共 152 種，逐一核對後擋掉兩類確定的錯誤：<br>
         ‧ <b>子音形素吃掉後面的 e</b>：smile 切成 s|m|i|<b>le</b>、sleep 切成 s|<b>le</b>|e|p、
         learn 切成 <b>le</b>|ar|n。但 apple、turtle、needle 這種字尾的 le 確實就是 /l/ 的寫法，
@@ -10059,7 +10112,7 @@ function renderDesign(){
       <h3><span class="ds-n">4</span>對位引擎的覆蓋與邊界</h3>
       <p class="ds-note">形素—音素的對位由動態規劃逐字計算，不是查表。以下數字由目前的內容即時算出。</p>
       <div class="ds-grid">
-        <div class="ds-stat"><b>${S.words}</b><span>收錄單字（${S.units} 單元）</span></div>
+        <div class="ds-stat"><b>${S.words.toLocaleString()}</b><span>收錄字卡（${S.units} 單元）<i>不同拼字 ${S.uniq.toLocaleString()} 個；同一字在不同單元各算一張</i></span></div>
         <div class="ds-stat"><b>${pct(S.clean,S.words)}</b><span>對位無未知項<i>${S.clean} 字</i></span></div>
         <div class="ds-stat"><b>${S.dec}</b><span>進入解碼流程<i>${pct(S.dec,S.words)}</i></span></div>
         <div class="ds-stat"><b>${S.excluded}</b><span>刻意排除<i>${pct(S.excluded,S.words)}</i></span></div>
@@ -10137,6 +10190,8 @@ function renderDesign(){
       <button class="ds-link" id="dsToSet" style="margin:6px 0 0">我的 → 設定 →</button>
     </div>
   </div>`;
+  /* 字數只有一個來源：dsStats()（＝目前內建的字卡數），不寫死在文案裡 */
+  area.innerHTML=area.innerHTML.replace(/\{\{CARDS\}\}/g,S.words.toLocaleString()).replace(/\{\{EXCL\}\}/g,String(S.excluded));
   const ts=document.getElementById("dsToSet");
   if(ts)ts.onclick=()=>{ const b=document.querySelector('.tab[data-tab="me"]'); if(b)b.click(); };
   const t=document.getElementById("dsExList");
@@ -10269,9 +10324,9 @@ function renderMe(){
     if(document.getElementById("mpSpell"))document.getElementById("mpSpell").onclick=()=>goMistake("spell");
     if(document.getElementById("mpListen"))document.getElementById("mpListen").onclick=()=>goMistake("listen");
     if(document.getElementById("mpForms"))document.getElementById("mpForms").onclick=()=>goMistake("forms");
-    document.getElementById("clearMistakes").onclick=()=>{if(confirm("確定清空本單元錯題本？")){
+    document.getElementById("clearMistakes").onclick=()=>askConfirm("確定清空本單元錯題本？","清空",()=>{
       if(MIS().length>=5){const r=RW();r.cleared=(r.cleared||0)+1;}
-      uState().mistakes=[];save();checkAwards();renderMe();}};
+      uState().mistakes=[];save();checkAwards();renderMe();},true);
   }
   const ib=document.getElementById("aeroIntroBtn");
   if(ib)ib.onclick=openAeroIntro;
@@ -10284,9 +10339,9 @@ function renderMe(){
 
 /* ===================== 清除進度 ===================== */
 document.getElementById("resetBtn").addEventListener("click",()=>{
-  if(confirm(`確定要清除「${activeUnit().title}」的單字熟記/待複習進度與錯題本嗎？（打卡紀錄會保留）`)){
+  askConfirm(`確定要清除「${esc(activeUnit().title)}」的學習進度嗎？<br><small>會清掉這個單元的「已熟記／待複習」標記與錯題本；打卡紀錄、星星和其他單元不受影響。此動作無法復原。</small>`,"清除本單元進度",()=>{
     DB.units[uid()]={progress:{},mistakes:[]};save();updateRing();renderCurrent();
-  }
+  },true);
 });
 
 /* ===================== 右側導覽自動適配 =====================
