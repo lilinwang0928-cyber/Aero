@@ -355,6 +355,23 @@
   .schema{background:#152c49;color:#cfe0f2;border-radius:11px;padding:13px;font-size:.72rem;line-height:1.55;overflow-x:auto;margin-top:10px;display:none;white-space:pre;font-family:ui-monospace,Menlo,Consolas,monospace}
   .schema.show{display:block}
   footer{max-width:860px;margin:14px auto 0;padding:0 16px;text-align:center}
+  .tour-link{display:inline-block;margin:0 auto 6px;background:var(--paper);border:1.5px solid var(--line);color:var(--ink);border-radius:999px;padding:8px 16px;font:inherit;font-size:.84rem;font-weight:800;cursor:pointer}
+  .tour-link:hover{border-color:var(--sage)}
+  footer{display:flex;flex-direction:column;align-items:center;gap:4px}
+  .guide-ov{position:fixed;inset:0;z-index:140;display:none}
+  .guide-ov.show{display:block}
+  .guide-hole{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(12,26,46,.62),0 0 0 3px var(--gold) inset;transition:all .28s ease;pointer-events:none}
+  .guide-box{position:fixed;background:var(--paper);color:var(--text);border-radius:16px;padding:12px 14px 12px;box-shadow:0 16px 36px rgba(0,0,0,.35);transition:top .28s,left .28s}
+  .gd-top{display:flex;align-items:center;gap:8px;font-size:.72rem;color:var(--muted);font-weight:800}
+  .gd-time{background:var(--mist);border-radius:999px;padding:1px 8px}
+  .gd-x{margin-left:auto;border:none;background:none;font-size:1rem;color:var(--muted);cursor:pointer;padding:2px 4px}
+  .guide-box h4{font-size:1.02rem;color:var(--ink);margin:6px 0 4px}
+  .guide-box p{font-size:.86rem;line-height:1.7}
+  .gd-dots{display:flex;gap:4px;margin:10px 0 8px}
+  .gd-dots i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+  .gd-dots i.done{background:var(--sage);opacity:.5} .gd-dots i.on{background:var(--sage)}
+  .gd-btns{display:flex;gap:6px;justify-content:flex-end}
+  .gd-btns .btn{min-height:40px;padding:8px 12px}
   .ask-modal{position:fixed;inset:0;z-index:130;background:rgba(16,34,58,.55);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:20px}
   .ask-modal.show{display:flex}
   .ask-box{background:var(--paper);color:var(--text);border-radius:18px;padding:18px 18px 14px;max-width:360px;width:100%;box-shadow:0 18px 40px rgba(0,0,0,.3)}
@@ -2064,7 +2081,7 @@ body.noreward .star-hud{display:none}
   <section class="panel" id="panel-design"><div id="designArea"></div></section>
 </main>
 
-<footer><button class="reset-link" id="resetBtn">清除本單元學習進度</button></footer>
+<footer><button class="tour-link" id="guideBtn" type="button">❓ 1 分鐘導覽：怎麼使用這個平台</button><button class="reset-link" id="resetBtn">清除本單元學習進度</button></footer>
 
 
 <script>
@@ -8804,6 +8821,7 @@ function closeAeroIntro(heard){
   try{speechSynthesis.cancel();}catch(e){}
   document.getElementById("aeroModal").classList.remove("show");
   const a=AE(); a.met=true; if(heard===true) a.heard=true; save(); checkAwards();
+  if(!a.guided) setTimeout(()=>{ try{ aeroSay("第一次來？頁面最下方有「❓ 1 分鐘導覽」，帶你認識每個按鈕","happy",6000); }catch(e){} },1500);
   setTimeout(()=>aeroSay("卡住了就點我一下，我都在 👋","happy",4000),400);
 }
 
@@ -9709,6 +9727,71 @@ function voiceUI(){
   voiceUI(); if(kokOn()) kokLoad();
   try{ speechSynthesis.addEventListener("voiceschanged",voiceUI); }catch(e){}
 })();
+
+/* ===================== 1 分鐘導覽：逐一圈出畫面上的按鈕，說明怎麼用 ===================== */
+const GUIDE=[
+ {sel:"#unitSel",t:"① 選單元",d:"從這裡選要學的單元：Level 1–2 共 50 個單元，還有「動詞三態」「很有將」等特別練習。"},
+ {sel:"#voiceBtn",t:"② 切換語音",d:"US 美式、UK 英式、AI＝Kokoro 預錄語音。全站朗讀都會跟著換。"},
+ {sel:"#themeBtn",t:"③ 深色／淺色、重新整理",d:"🌙 切換深淺色；旁邊的 ↻ 會取得網站最新版本。"},
+ {sel:".ringbox",t:"④ 學習進度",d:"圓環是本單元已熟記的百分比；⭐ 是星星、🔥 是連續打卡天數。"},
+ {sel:'.tab[data-tab="card"]',t:"⑤ 單字卡",d:"看字和積木、按 🔊 聽音；點卡片翻面看中文和例句；左右滑換下一張；按「記住了」或「還不熟」。"},
+ {sel:'.tab[data-tab="list"]',t:"⑥ 總覽",d:"整個單元一覽：可搜尋、依詞性或音節分類；點開單字有語音導覽和例句跟讀。"},
+ {sel:'.tab[data-tab="quiz"]',t:"⑦ 測驗",d:"選題型就能開始：看字選義、聽音選字、例句填空、動詞三態、很有將排列。答錯會進錯題本。"},
+ {sel:'.tab[data-tab="decode"]',t:"⑧ 解碼",d:"一步步把字拆成音再拼回來（鷹架 1→3）；這裡也有「美語 44 音」對照表。"},
+ {sel:'.tab[data-tab="spell"]',t:"⑨ 拼寫",d:"聽音拼字，拼錯會告訴你是哪一個音寫錯。"},
+ {sel:'.tab[data-tab="read"]',t:"⑩ 閱讀",d:"用本單元單字寫成的短文：點字查意思、朗讀全文；每句後面的 🎧 可以開「句子練習」。"},
+ {sel:'.tab[data-tab="speak"]',t:"⑪ 聽說",d:"四段語速聽句子（逐字、75%、100%、120%），再錄音跟讀、自己比較。"},
+ {sel:'.tab[data-tab="me"]',t:"⑫ 我的",d:"星星、獎卡、能力雷達圖、錯題本；設定裡可以換語音、匯入匯出學習紀錄。"},
+ {sel:"#aeroAvatar",t:"⑬ Aero 小幫手",d:"卡住了就點 Aero；擋到畫面時可以按住拖走，或按「–」收合。導覽結束，開始學習吧！"}
+];
+let _gi=0;
+function openGuide(){
+  _gi=0;
+  let o=document.getElementById("guideOv");
+  if(!o){ o=document.createElement("div"); o.id="guideOv"; o.className="guide-ov";
+    o.innerHTML=`<div class="guide-hole" id="guideHole"></div><div class="guide-box" id="guideBox" role="dialog" aria-modal="true" aria-live="polite"></div>`;
+    document.body.appendChild(o);
+    addEventListener("resize",()=>{ if(o.classList.contains("show")) guideStep(); });
+    document.addEventListener("keydown",e=>{ if(!o.classList.contains("show")) return;
+      if(e.key==="Escape") closeGuide(); else if(e.key==="ArrowRight") guideGo(1); else if(e.key==="ArrowLeft") guideGo(-1); });
+    o.addEventListener("click",e=>{ if(e.target===o) guideGo(1); }); }
+  try{ window.scrollTo({top:0}); }catch(e){}
+  o.classList.add("show"); guideStep();
+}
+function guideGo(d){ const n=_gi+d; if(n<0) return; if(n>=GUIDE.length){ closeGuide(); return; } _gi=n; guideStep(); }
+function closeGuide(){ const o=document.getElementById("guideOv"); if(o) o.classList.remove("show"); try{speechSynthesis.cancel();}catch(e){} try{ const a=AE(); a.guided=true; save(); }catch(e){} }
+function guideStep(){
+  const g=GUIDE[_gi], hole=document.getElementById("guideHole"), box=document.getElementById("guideBox");
+  let el=document.querySelector(g.sel);
+  if(el&&el.offsetParent===null&&g.sel==="#aeroAvatar"){ const t=document.getElementById("aeroTab"); if(t&&t.offsetParent) el=t; }
+  if(!el||el.offsetParent===null&&getComputedStyle(el).position!=="fixed"){ el=null; }
+  if(el&&g.sel==="#themeBtn"){ const r1=el.getBoundingClientRect(), r2=document.getElementById("reloadBtn").getBoundingClientRect(); var R={left:r1.left,top:Math.min(r1.top,r2.top),right:r2.right,bottom:Math.max(r1.bottom,r2.bottom)}; }
+  else if(el){ var R=el.getBoundingClientRect(); }
+  const pad=6;
+  if(el){ hole.style.display="block";
+    hole.style.left=(R.left-pad)+"px"; hole.style.top=(R.top-pad)+"px";
+    hole.style.width=(R.right-R.left+pad*2)+"px"; hole.style.height=(R.bottom-R.top+pad*2)+"px"; }
+  else hole.style.display="none";
+  box.innerHTML=`<div class="gd-top"><span class="gd-n">${_gi+1} / ${GUIDE.length}</span><span class="gd-time">約 1 分鐘</span><button class="gd-x" aria-label="關閉導覽">✕</button></div>
+    <h4>${g.t}</h4><p>${g.d}</p>
+    <div class="gd-dots">${GUIDE.map((x,i)=>`<i class="${i===_gi?"on":i<_gi?"done":""}"></i>`).join("")}</div>
+    <div class="gd-btns"><button class="btn" data-prev ${_gi===0?"disabled":""}>‹ 上一步</button><button class="btn" data-say>🔊</button><button class="btn btn-primary" data-next>${_gi===GUIDE.length-1?"開始學習 ✓":"下一步 ›"}</button></div>`;
+  box.querySelector(".gd-x").onclick=closeGuide;
+  box.querySelector("[data-prev]").onclick=()=>guideGo(-1);
+  box.querySelector("[data-next]").onclick=()=>guideGo(1);
+  box.querySelector("[data-say]").onclick=()=>{ try{speechSynthesis.cancel();}catch(e){} speak(g.t.replace(/^[①-⑬]\s*/,"")+"。"+g.d.replace(/[🔊🌙↻⭐🔥🎧]/g,""),"zh-TW",1); };
+  /* 說明框放在被圈的東西的上方或下方，不要蓋住它 */
+  const W=innerWidth,H=innerHeight, bw=Math.min(340,W-24); box.style.width=bw+"px";
+  const bh=box.offsetHeight||190;
+  let left=el?Math.min(Math.max(12,(R.left+R.right)/2-bw/2),W-bw-12):(W-bw)/2, top;
+  if(!el) top=(H-bh)/2;
+  else if(R.bottom+pad+12+bh<H) top=R.bottom+pad+12;
+  else if(R.top-pad-12-bh>0) top=R.top-pad-12-bh;
+  else { top=Math.max(12,H-bh-12); if(R.left>W/2) left=12; }
+  box.style.left=left+"px"; box.style.top=top+"px";
+  setTimeout(()=>{ const b=box.querySelector("[data-next]"); if(b) b.focus({preventScroll:true}); },20);
+}
+(function(){ const b=document.getElementById("guideBtn"); if(b) b.onclick=openGuide; })();
 function themeApply(t){
   document.documentElement.setAttribute("data-theme",t);
   try{ localStorage.setItem("aero_theme",t); }catch(e){}
