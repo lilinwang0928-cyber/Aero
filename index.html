@@ -391,6 +391,21 @@
   .seg.dis{opacity:.38;pointer-events:none}
   .qhint{font-size:.8rem;color:var(--muted);margin:2px 0 8px;min-height:1em}
   .qsen{font-size:1.02rem;line-height:1.65;background:var(--mist);border-radius:12px;padding:12px 14px;margin:4px 0 2px;text-align:left}
+  .clz-blank{display:inline-block;min-width:3.2em;border-bottom:2px solid var(--coral);color:transparent}
+  .clz-opts{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:1.02rem;margin:8px 2px 10px}
+  .clz-o{font-weight:700;color:var(--ink)}
+  .clz-in{display:flex;gap:8px}
+  .clz-in input{flex:1;min-width:0;font:inherit;font-size:1.1rem;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--paper);color:var(--text)}
+  .clz-in input:focus{outline:none;border-color:var(--sage)}
+  .clz-in input.ok{border-color:var(--green-ok);background:var(--green-bg)} .clz-in input.bad{border-color:var(--coral);background:var(--coral-soft)}
+  .clz-help{font-size:.74rem;color:var(--muted);margin:4px 2px 0}
+  .clz-ans{margin-top:6px;font-size:.95rem;color:var(--text)}
+  .clz-sen{margin:6px 0;font-size:.86rem;line-height:1.6;color:var(--text)} .clz-sen .zh{color:var(--muted);font-size:.8rem}
+  .clz-list{display:grid;gap:4px;margin:6px 0}
+  .clz-row{display:flex;align-items:center;gap:10px;padding:5px 8px;border-radius:10px;background:var(--paper);border:1px solid var(--line);color:var(--text)}
+  .clz-row.ans{border-color:var(--green-ok);background:var(--green-bg)}
+  .clz-row .en{font-weight:800;color:var(--ink);min-width:5em} .clz-row .zh{flex:1;font-size:.86rem}
+  .clz-row .fb-play{margin:0}
   .qsenzh{font-size:.85rem;color:var(--muted);margin:0 2px 8px;text-align:left}
   .spell-row{display:flex;gap:8px;margin:10px 0}
   .spell-row input{flex:1;min-width:0;font-size:1.05rem;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--text);font-family:inherit}
@@ -5820,6 +5835,7 @@ function renderQuizIntro(){
           <button data-v="spell">拼字題</button>
           <button data-v="listen">聽力拼字</button>
           <button data-v="cloze">例句填空</button>
+          <button data-v="clzh">選字寫中文</button>
           <button data-v="forms">動詞三態</button>
           <button data-v="hyj">很有將排列</button>
         </div>
@@ -5863,6 +5879,7 @@ function renderQuizIntro(){
       mode==="spell"?"拼字題：聽發音＋看中文，拼出英文單字（僅使用本單元單字）":
       mode==="listen"?"聽力拼字：只播放發音、單字隱藏，純聽辨音後拼寫（可開慢速）":
       mode==="cloze"?"例句填空：例句挖空，選出正確的單字（僅使用本單元單字）":
+      mode==="clzh"?"選字寫中文：看英文例句與 (A)～(D) 四個單字，判斷哪個字填入空格，用鍵盤打出它的中文意思":
       mode==="forms"?`動詞三態：給原形填過去式與過去分詞（本單元 ${formsCount} 個三態動詞）`:
       mode==="hyj"?"很有將排列：依單字詞性套公式——形容詞「很」(Be)、名詞「有」(Have)、動詞「將」(Will)，配八大主格排出句子（每輪 10 題）":"";
   };
@@ -5920,7 +5937,7 @@ function startQuiz(scope,dir,onlyMistakes,mode,count){
     else if(mode==="listen"||mode==="spell"){pool=MIS().filter(m=>m.type!=="phrase").map(m=>({type:"word",en:m.en,zh:m.zh,full:m.full||m.zh,kk:m.kk}));}
     else {mode="choice";pool=MIS().map(m=>({type:m.type==="forms"?"word":m.type,en:m.en,zh:m.zh,full:m.zh}));}
   }
-  else if(mode==="cloze")pool=makeClozeItems();
+  else if(mode==="cloze"||mode==="clzh")pool=makeClozeItems();
   else if(mode==="spell"||mode==="listen")pool=makeItems("word");
   else if(mode==="forms")pool=activeUnit().words.filter(w=>formsOf(w)).map(w=>({type:"forms",en:w.w,zh:shortZh(w),full:w.zh,kk:w.kk,forms:formsOf(w)}));
   else pool=makeItems(scope);
@@ -5942,7 +5959,7 @@ function startQuiz(scope,dir,onlyMistakes,mode,count){
 }
 function qHead(){
   const q=quizState,total=q.queue.length,pct=(q.pos/total)*100;
-  const mtag={spell:"拼字",listen:"聽力拼字",cloze:"例句填空",forms:"動詞三態"}[q.mode]||"選擇";
+  const mtag={spell:"拼字",listen:"聽力拼字",cloze:"例句填空",clzh:"選字寫中文",forms:"動詞三態"}[q.mode]||"選擇";
   const tag=(q.onlyMistakes?"錯題複習 ‧ ":"")+mtag;
   const stars=GOALS.map(g=>`<div class="g-star${pct>=g*100?" on":""}" id="gstar${g*100}" style="left:${g*100}%">★</div>`).join("");
   return `<div class="q-topbar"><button class="q-back" id="qBack">‹ 返回設定</button></div>
@@ -6071,6 +6088,7 @@ function renderQuestion(){
   if(q.mode==="listen")return renderSpellQ(item,true);
   if(q.mode==="forms")return renderFormsQ(item);
   if(q.mode==="cloze")return renderClozeQ(item);
+  if(q.mode==="clzh")return renderClzhQ(item);
   const distract=shuffle(makeItems("mix").filter(x=>x.en!==item.en)).slice(0,3);
   const opts=shuffle([item,...distract]);
   const askEn=q.dir==="en2zh";
@@ -6214,6 +6232,59 @@ function renderSpellQ(item,listen){
   };
   document.getElementById("spellGo").addEventListener("click",submit);
   inp.addEventListener("keydown",e=>{if(e.key==="Enter")submit();});
+  document.getElementById("qNext").addEventListener("click",()=>{q.pos++;renderQuestion();});
+}
+/* ===== 選字寫中文：英文例句挖空＋(A)～(D) 四個單字，用鍵盤打出正確那個字的中文意思 ===== */
+function zhPieces(full){
+  return String(full||"").replace(/[（(][^）)]*[）)]/g,"").split(/[；;，,、\/／]/)
+    .map(x=>x.replace(/[\s。．.…~～「」『』"']/g,"").replace(/的$/,"")).filter(Boolean);
+}
+function zhMatch(input,full){
+  const t=String(input||"").replace(/[\s。．.，,、！!？?「」"']/g,"").replace(/的$/,"");
+  if(!t) return false;
+  return zhPieces(full).some(p=>p===t||(t.length>=2&&p.includes(t))||(p.length>=2&&t.includes(p)));
+}
+function renderClzhQ(item){
+  const q=quizState, L="ABCD";
+  const unitW=activeUnit().words, byW={}; unitW.forEach(w=>{ if(!byW[w.w]) byW[w.w]=w; });
+  /* 干擾選項：本單元其他單字，優先挑同詞性、不同意思的字 */
+  const posOf=w=>String((byW[w]||{}).pos||"").split(/[&\s]/)[0];
+  const others=[...new Set(unitW.map(w=>w.w))].filter(w=>w!==item.en&&!/\s/.test(w));
+  const same=shuffle(others.filter(w=>posOf(w)===posOf(item.en))), rest=shuffle(others.filter(w=>posOf(w)!==posOf(item.en)));
+  const opts=shuffle([item.en,...same.concat(rest).slice(0,3)]);
+  const ci=opts.indexOf(item.en);
+  document.getElementById("quizArea").innerHTML=`${qHead()}
+    <div class="q-prompt"><div class="ql">哪個字填入空格？用鍵盤打出它的<b>中文意思</b></div></div>
+    <div class="qsen en">${esc(item.sen).replace("＿＿＿",'<span class="clz-blank">____</span>')}</div>
+    <div class="clz-opts en">${opts.map((o,i)=>`<span class="clz-o">(${L[i]}) ${esc(o)}</span>`).join("")}</div>
+    <div class="clz-in"><input id="clzIn" type="text" inputmode="text" autocomplete="off" placeholder="例：球" aria-label="輸入正確單字的中文意思"><button class="btn btn-primary" id="clzGo">送出</button></div>
+    <div class="clz-help">不會的話可以直接按「送出」看解答。</div>
+    <div class="fb" id="qfb"></div>
+    <button class="q-next" id="qNext">下一題 ›</button>`;
+  bindQBack();
+  const inp=document.getElementById("clzIn"), go=document.getElementById("clzGo");
+  setTimeout(()=>{ try{ inp.focus({preventScroll:true}); }catch(e){} },60);
+  let done=false;
+  const submit=()=>{
+    if(done) return; done=true;
+    const val=inp.value.trim(), correct=zhMatch(val,item.full);
+    inp.disabled=true; go.disabled=true; inp.classList.add(correct?"ok":"bad");
+    const fb=document.getElementById("qfb");
+    const rows=opts.map((o,i)=>{ const w=byW[o]; const zh=w?shortZh(w):"";
+      return `<div class="clz-row ${i===ci?"ans":""}"><b>(${L[i]})</b><span class="en">${esc(o)}</span><span class="zh">${esc(zh)}</span><button class="fb-play" data-sp="${esc(o)}"><span>🔊</span></button></div>`; }).join("");
+    fb.className="fb "+(correct?"ok":"no")+" show";
+    fb.innerHTML=(correct?`✅ 答對了！`:`${val?`你寫的「${esc(val)}」不對。`:""}`)+
+      `<div class="clz-ans">解答：<b>(${L[ci]}) ${esc(item.en)}</b>　${esc(item.zh)}</div>
+      <div class="clz-sen"><span class="en">${esc(item.senFull)}</span><br><span class="zh">${esc(item.senZh||"")}</span></div>
+      <div class="clz-list">${rows}</div>`+
+      fbAudioHtml([{l:"🔊 整句",t:item.senFull},{l:"🐢 慢速",t:item.senFull,r:R_SLOW}]);
+    bindFbAudio();
+    speak(item.en);
+    afterAnswer(correct,item,val||"（未作答）");
+    setTimeout(()=>{ const n=document.getElementById("qNext"); if(n) n.focus({preventScroll:true}); },50);
+  };
+  go.onclick=submit;
+  inp.addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.isComposing){ e.preventDefault(); submit(); } });
   document.getElementById("qNext").addEventListener("click",()=>{q.pos++;renderQuestion();});
 }
 function renderClozeQ(item){
